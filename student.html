@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tier 2 Toolbox — Student Join</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .answer-grid { display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; width:100%; max-width:540px; margin-top:1rem; }
+    .answer-btn { padding:1.25rem 1rem; border-radius:var(--radius); font-family:'Barlow',sans-serif; font-size:1.05rem; font-weight:700; cursor:pointer; border:none; transition:0.15s; text-align:left; }
+    .answer-btn:hover:not(:disabled) { transform:scale(1.02); filter:brightness(1.1); }
+    .answer-btn.red    { background:#E53E3E; color:#fff; }
+    .answer-btn.blue   { background:#3182CE; color:#fff; }
+    .answer-btn.yellow { background:#D69E2E; color:#111; }
+    .answer-btn.green  { background:#38A169; color:#fff; }
+    .answer-btn:disabled { opacity:0.65; cursor:default; }
+    .answer-btn.correct   { outline:4px solid #FFF; box-shadow:0 0 0 4px var(--good); }
+    .answer-btn.incorrect { opacity:0.4; }
+    body { background:#0D1114; }
+    .student-wrap { max-width:600px; margin:0 auto; padding:1.5rem 1rem 4rem; }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-badge">T2T</span>
+      <span>TIER 2 TOOLBOX</span>
+    </a>
+    <span class="mono" style="color:var(--ink-dim);font-size:0.85rem;">📱 STUDENT VIEW</span>
+  </div>
+</header>
+
+<div class="student-wrap" id="app">
+  <!-- Rendered by JS -->
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const app = document.getElementById('app');
+  let playerName = sessionStorage.getItem('t2t_student_name') || '';
+  let joinedCode = '';
+  let myScore = 0;
+  let myTeam = null;
+  let answered = false;
+  let mySelectedAnswer = null;
+
+  const teamBadge = (t) => !t ? null : h('span', {
+    class:'score-badge',
+    style:{
+      background: t === 'red' ? 'rgba(229,62,62,0.22)' : 'rgba(49,130,206,0.22)',
+      border: `1px solid ${t === 'red' ? '#F56565' : '#63B3ED'}`,
+      color: t === 'red' ? '#FEB2B2' : '#BEE3F8'
+    }
+  }, t === 'red' ? '🔧 RED CREW' : '⚡ BLUE CREW');
+
+  function showJoin() {
+    app.replaceChildren(
+      h('div', { class:'live-join' },
+        h('div', {},
+          h('div', { class:'condensed', style:{fontSize:'2.5rem',color:'var(--accent)',marginBottom:'0.5rem'} }, '📱 JOIN A LIVE QUIZ'),
+          h('p', { style:{color:'var(--ink-dim)',maxWidth:'38ch',margin:'0 auto 1.5rem'} }, 'Your teacher will display a 4-digit room code on the board. Enter it below to join.')
+        ),
+        h('div', { style:{width:'100%',maxWidth:'360px',display:'grid',gap:'0.75rem'} },
+          h('div', {},
+            h('label', { style:{display:'block',color:'var(--ink-dim)',fontSize:'0.85rem',marginBottom:'0.3rem'} }, 'YOUR NAME'),
+            h('input', { type:'text', id:'name-input', placeholder:'e.g. Alex S.', value:playerName, style:{width:'100%'} })
+          ),
+          h('div', {},
+            h('label', { style:{display:'block',color:'var(--ink-dim)',fontSize:'0.85rem',marginBottom:'0.3rem'} }, 'ROOM CODE'),
+            h('input', { type:'text', id:'code-input', placeholder:'4-digit code', maxlength:'4', style:{width:'100%',fontSize:'1.6rem',letterSpacing:'0.2em',textAlign:'center',fontFamily:"'IBM Plex Mono',monospace"} })
+          ),
+          h('button', { class:'btn btn-primary btn-lg', style:{width:'100%'}, onclick: joinGame }, 'Join Game →')
+        ),
+        h('hr', { class:'divider', style:{width:'100%',maxWidth:'360px'} }),
+        h('div', { style:{textAlign:'center'} },
+          h('p', { style:{color:'var(--ink-dim)',fontSize:'0.9rem',marginBottom:'0.5rem'} }, 'No live game? Practice on your own:'),
+          h('div', { style:{display:'flex',gap:'0.5rem',justifyContent:'center',flexWrap:'wrap'} },
+            h('button', { class:'btn', onclick:soloQuiz }, '✅ Solo Quiz'),
+            h('button', { class:'btn', onclick:soloFlash }, '📖 Flashcards')
+          )
+        )
+      )
+    );
+  }
+
+  function joinGame() {
+    const nameEl = document.getElementById('name-input');
+    const codeEl = document.getElementById('code-input');
+    if (!nameEl.value.trim()) { nameEl.focus(); nameEl.style.borderColor='var(--bad)'; return; }
+    if (codeEl.value.trim().length < 4) { codeEl.focus(); codeEl.style.borderColor='var(--bad)'; return; }
+    playerName = nameEl.value.trim();
+    joinedCode = codeEl.value.trim();
+    sessionStorage.setItem('t2t_student_name', playerName);
+    myScore = 0;
+    myTeam = null;
+    answered = false;
+    mySelectedAnswer = null;
+    LiveGame.send({ type:'join', code:joinedCode, name:playerName });
+    showWaiting();
+    listenForGame();
+  }
+
+  function showWaiting() {
+    app.replaceChildren(
+      h('div', { class:'live-join' },
+        h('div', { class:'live-code' }, joinedCode),
+        h('div', { class:'condensed', style:{fontSize:'1.6rem',color:'#FFF'} }, `Welcome, ${playerName}!`),
+        teamBadge(myTeam) ? h('div', { style:{marginTop:'0.35rem'} }, teamBadge(myTeam)) : null,
+        h('p', { style:{color:'var(--ink-dim)'} }, 'Waiting for the teacher to start…'),
+        h('div', { style:{width:'40px',height:'40px',border:'4px solid var(--line)',borderTopColor:'var(--accent)',borderRadius:'50%',animation:'spin 1s linear infinite',margin:'1rem auto'} })
+      )
+    );
+    // Add spinner animation
+    if (!document.getElementById('spin-style')) {
+      const s = document.createElement('style');
+      s.id='spin-style'; s.textContent='@keyframes spin{to{transform:rotate(360deg)}}';
+      document.head.append(s);
+    }
+  }
+
+  function listenForGame() {
+    LiveGame.onMessage(msg => {
+      if (msg.code !== joinedCode) return;
+      if (msg.type === 'team') {
+        if (msg.name === playerName) myTeam = msg.team;
+        else if (msg.teams && msg.teams[playerName]) myTeam = msg.teams[playerName];
+        if (document.querySelector('.live-code') && !document.getElementById('score-badge-display')) {
+          showWaiting();
+        }
+      }
+      if (msg.type === 'question') showQuestion(msg);
+      if (msg.type === 'reveal') showReveal(msg);
+      if (msg.type === 'end') showEnd(msg);
+    });
+  }
+
+  const COLORS = ['red','blue','yellow','green'];
+
+  function showQuestion(msg) {
+    answered = false;
+    mySelectedAnswer = null;
+    const { word, q, totalQ, choices, scores, teams, promptLabel, promptText } = msg;
+    if (teams && teams[playerName]) myTeam = teams[playerName];
+    if (scores && scores[playerName] !== undefined) {
+      myScore = scores[playerName];
+    }
+    const qChoices = choices || shuffle([word, ...shuffle(WORDS.filter(x=>x.w!==word.w)).slice(0,3)]);
+
+    app.replaceChildren(
+      h('div', { class:'student-wrap' },
+        h('div', { style:{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'0.5rem',flexWrap:'wrap',marginBottom:'0.75rem'} },
+          h('span', { class:'mono', style:{color:'var(--ink-dim)',fontSize:'0.85rem'} }, `Q ${q+1} of ${totalQ}`),
+          teamBadge(myTeam),
+          h('span', { id:'score-badge-display', class:'score-badge' }, `Score: ${myScore}`)
+        ),
+        h('div', { style:{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:'var(--radius)',padding:'1.25rem',marginBottom:'0.75rem',textAlign:'center'} },
+          h('p', { class:'mono', style:{color:'var(--ink-dim)',fontSize:'0.8rem',marginBottom:'0.3rem'} }, promptLabel || 'WHICH WORD MEANS:'),
+          h('div', { style:{fontSize:'1.3rem',fontWeight:'600',lineHeight:'1.4'} }, promptText || word.d)
+        ),
+        h('div', { id:'reveal-banner', style:{display:'none',padding:'0.75rem 1rem',borderRadius:'var(--radius)',textAlign:'center',marginBottom:'0.75rem',fontWeight:'700'} }),
+        h('div', { class:'answer-grid', style: msg.game === 'impostor' ? {gridTemplateColumns:'1fr'} : {} },
+          ...qChoices.map((c,ci) => h('button', {
+            class: `answer-btn ${COLORS[ci]}`,
+            id: `choice-${c.w}`,
+            style: msg.game === 'impostor' ? {fontSize:'0.95rem',lineHeight:'1.35',padding:'0.95rem 1rem'} : {},
+            onclick: function() {
+              if (answered) return;
+              answered = true;
+              mySelectedAnswer = c.w;
+              LiveGame.send({ type:'answer', code:joinedCode, name:playerName, answer:c.w });
+              this.style.outline = '4px solid #FFF';
+              this.style.transform = 'scale(1.02)';
+              document.querySelectorAll('.answer-btn').forEach(b => {
+                b.disabled = true;
+                if (b !== this) b.style.opacity = '0.5';
+              });
+              const statusEl = document.getElementById('answer-status');
+              if (statusEl) statusEl.textContent = `Submitted: "${c.w}" — waiting for teacher to reveal…`;
+            }
+          }, c.label || c.w))
+        ),
+        h('p', { id:'answer-status', style:{textAlign:'center',color:'var(--ink-dim)',marginTop:'1rem',fontSize:'0.9rem'} }, 'Choose an answer above')
+      )
+    );
+  }
+
+  function showReveal(msg) {
+    const { answer, choices, scores } = msg;
+    const isCorrect = (mySelectedAnswer === answer);
+
+    if (scores && scores[playerName] !== undefined) {
+      myScore = scores[playerName];
+    } else if (isCorrect) {
+      myScore += 100;
+    }
+
+    // Update score badge on screen
+    const badge = document.getElementById('score-badge-display');
+    if (badge) badge.textContent = `Score: ${myScore}`;
+
+    // Highlight choices buttons
+    if (choices) {
+      choices.forEach(c => {
+        const btn = document.getElementById(`choice-${c.w}`);
+        if (!btn) return;
+        const txt = c.label || c.w;
+        btn.disabled = true;
+        if (c.w === answer) {
+          btn.style.outline = '4px solid #FFF';
+          btn.style.boxShadow = '0 0 0 4px var(--good)';
+          btn.style.opacity = '1';
+          btn.textContent = `✓ ${txt}`;
+        } else if (c.w === mySelectedAnswer) {
+          btn.style.outline = '3px solid var(--bad)';
+          btn.style.opacity = '0.7';
+          btn.textContent = `✕ ${txt}`;
+        } else {
+          btn.style.opacity = '0.35';
+        }
+      });
+    }
+
+    // Reveal banner
+    const banner = document.getElementById('reveal-banner');
+    const statusEl = document.getElementById('answer-status');
+    if (statusEl) statusEl.style.display = 'none';
+
+    if (banner) {
+      banner.style.display = 'block';
+      if (isCorrect) {
+        banner.style.background = 'rgba(52, 194, 107, 0.18)';
+        banner.style.border = '1px solid var(--good)';
+        banner.style.color = 'var(--good)';
+        banner.innerHTML = `🎉 Correct! +100 Points &nbsp;·&nbsp; Total Score: ${myScore}`;
+      } else if (mySelectedAnswer) {
+        banner.style.background = 'rgba(240, 100, 90, 0.18)';
+        banner.style.border = '1px solid var(--bad)';
+        banner.style.color = 'var(--bad)';
+        banner.innerHTML = `✕ Incorrect! Correct word was: <strong>${answer}</strong> &nbsp;·&nbsp; Score: ${myScore}`;
+      } else {
+        banner.style.background = 'rgba(255, 196, 0, 0.18)';
+        banner.style.border = '1px solid var(--accent)';
+        banner.style.color = 'var(--accent)';
+        banner.innerHTML = `⏰ Time's up! Correct word was: <strong>${answer}</strong> &nbsp;·&nbsp; Score: ${myScore}`;
+      }
+    }
+  }
+
+  function showEnd(msg) {
+    if (msg && msg.scores && msg.scores[playerName] !== undefined) {
+      myScore = msg.scores[playerName];
+    }
+    let rankBadge = null;
+    if (msg && msg.leaderboard && msg.leaderboard.length > 0) {
+      const idx = msg.leaderboard.findIndex(p => p.name === playerName);
+      if (idx !== -1) {
+        const place = idx === 0 ? '🥇 1st Place' : idx === 1 ? '🥈 2nd Place' : idx === 2 ? '🥉 3rd Place' : `Rank: #${idx + 1} of ${msg.leaderboard.length}`;
+        rankBadge = h('div', { class:'score-badge', style:{fontSize:'1.1rem',padding:'0.5rem 1rem',marginTop:'0.75rem'} }, place);
+      }
+    }
+
+    const isRelay = msg && msg.game === 'relay';
+    let teamBanner = null;
+    if (isRelay && msg.winner) {
+      const winText = msg.winner === 'tie' ? '🤝 TIE GAME!' : msg.winner === myTeam ? '🏆 YOUR CREW WON!' : (msg.winner === 'red' ? '🔧 RED CREW WINS!' : '⚡ BLUE CREW WINS!');
+      teamBanner = h('div', { style:{marginTop:'0.5rem',fontWeight:'700',fontSize:'1.1rem',color:'#FFF'} }, winText);
+    }
+
+    app.replaceChildren(
+      h('div', { class:'live-join' },
+        h('div', { class:'condensed', style:{fontSize:'2.5rem',color:'var(--accent)'} }, '🏁 GAME OVER!'),
+        teamBanner,
+        teamBadge(myTeam) ? h('div', { style:{marginTop:'0.4rem'} }, teamBadge(myTeam)) : null,
+        h('div', { class:'condensed', style:{fontSize:'2.2rem',color:'#FFF',marginTop:'0.5rem'} }, `Final Score: ${myScore} pts`),
+        rankBadge,
+        h('p', { style:{color:'var(--ink-dim)',margin:'1rem 0 1.5rem'} }, `Great work, ${playerName}!`),
+        h('div', { style:{display:'flex',gap:'0.75rem',flexWrap:'wrap',justifyContent:'center'} },
+          h('button', { class:'btn btn-primary', onclick:showJoin }, 'Join Another Game'),
+          h('button', { class:'btn', onclick:soloQuiz }, '✅ Solo Practice')
+        )
+      )
+    );
+    Scores.add({ game: isRelay ? 'Shop Relay (Student)' : (msg?.game === 'impostor' ? 'Quality Control (Student)' : 'Live Quiz (Student)'), score:myScore, name:playerName });
+  }
+
+  // ── Solo Practice Modes ───────────────────
+  function soloQuiz() {
+    const pool = shuffle(WORDS).slice(0,10);
+    let i=0, score=0, picked=null;
+    const draw = () => {
+      if (i >= pool.length) {
+        app.replaceChildren(
+          h('div', { class:'live-join' },
+            h('div', { class:'condensed', style:{fontSize:'2.4rem',color:'var(--accent)'} }, `${score} / ${pool.length} CORRECT`),
+            h('div', { class:'progress-bar', style:{width:'260px',margin:'0.75rem auto'} },
+              h('div', { class:'progress-fill', style:{width:`${Math.round(score/pool.length*100)}%`} })
+            ),
+            h('div', { style:{display:'flex',gap:'0.75rem',marginTop:'1.25rem',flexWrap:'wrap',justifyContent:'center'} },
+              h('button', { class:'btn btn-primary', onclick:soloQuiz }, 'Play Again'),
+              h('button', { class:'btn', onclick:showJoin }, '← Back')
+            )
+          )
+        );
+        Scores.add({ game:'Solo Quiz', score, total:pool.length, name:playerName||'Student' });
+        return;
+      }
+      const target = pool[i];
+      const distractors = shuffle(WORDS.filter(x=>x.w!==target.w)).slice(0,3);
+      const choices = shuffle([target,...distractors]);
+      app.replaceChildren(
+        h('div', { class:'student-wrap' },
+          h('div', { style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'0.75rem'} },
+            h('span', { class:'mono', style:{color:'var(--ink-dim)',fontSize:'0.85rem'} }, `Q ${i+1} of ${pool.length}`),
+            h('span', { class:'score-badge' }, `✓ ${score}`)
+          ),
+          h('div', { style:{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:'var(--radius)',padding:'1.25rem',marginBottom:'0.75rem',textAlign:'center'} },
+            h('p', { class:'mono', style:{color:'var(--ink-dim)',fontSize:'0.8rem',marginBottom:'0.3rem'} }, 'BEST DEFINITION FOR:'),
+            h('div', { style:{display:'flex',alignItems:'center',gap:'0.5rem',justifyContent:'center',flexWrap:'wrap'} },
+              h('div', { class:'condensed', style:{fontSize:'2.2rem',color:'#FFF'} }, target.w),
+              h('button', { class:'btn btn-sm', onclick:()=>speak(target.w) }, '🔊')
+            ),
+            h('div', { class:'mono', style:{color:'var(--ink-dim)',fontSize:'0.82rem',marginTop:'0.25rem'} }, `[ ${target.p} ] · ${target.pos}`)
+          ),
+          h('div', { style:{display:'grid',gap:'0.6rem'} },
+            ...choices.map(c => {
+              let cls='btn';
+              if(picked!==null) cls+= c.w===target.w?' btn-good': c.w===picked?' btn-bad':'';
+              return h('button', {
+                class:cls, disabled:picked!==null,
+                style:{width:'100%',justifyContent:'flex-start',textAlign:'left',padding:'0.85rem 1rem'},
+                onclick:()=>{ picked=c.w; if(c.w===target.w)score++; draw(); }
+              }, c.d);
+            })
+          ),
+          picked!==null?h('div',{style:{marginTop:'1rem',textAlign:'right'}},
+            h('button',{class:'btn btn-primary',onclick:()=>{i++;picked=null;draw();}},'Next →')
+          ):null
+        )
+      );
+    };
+    draw();
+  }
+
+  function soloFlash() {
+    const pool = shuffle(WORDS);
+    let i=0, flipped=false;
+    const draw = () => {
+      const w = pool[i % pool.length];
+      app.replaceChildren(
+        h('div', { class:'student-wrap' },
+          h('div', { style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'1rem'} },
+            h('span', { class:'mono', style:{color:'var(--ink-dim)',fontSize:'0.85rem'} }, `Card ${(i%pool.length)+1} of ${pool.length}`),
+            h('button', { class:'btn btn-sm', onclick:showJoin }, '← Back')
+          ),
+          h('div', {
+            style:{background:flipped?'var(--surface)':'var(--stage-soft)',border:'2px solid '+(flipped?'var(--accent)':'var(--line)'),borderRadius:'var(--radius)',padding:'2rem 1.5rem',textAlign:'center',cursor:'pointer',minHeight:'200px',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'0.75rem'},
+            onclick:()=>{ flipped=!flipped; draw(); }
+          },
+            flipped
+              ? [
+                  h('div',{ class:'condensed', style:{fontSize:'2.2rem',color:'var(--accent)'}},w.w),
+                  h('div',{ class:'mono', style:{color:'var(--ink-dim)',fontSize:'0.85rem'}},`[ ${w.p} ] · ${w.pos}`),
+                  h('div',{ style:{fontSize:'1.1rem',lineHeight:'1.5'}},w.d),
+                  h('div',{ class:'wc-ex', style:{width:'100%',textAlign:'left'}},h('strong',{},'🔧 '),w.t)
+                ]
+              : [
+                  h('div',{class:'mono',style:{color:'var(--ink-dim)',fontSize:'0.85rem',marginBottom:'0.25rem'}},'TAP TO REVEAL'),
+                  h('div',{class:'condensed',style:{fontSize:'2.5rem',color:'#FFF'}},w.w),
+                  h('div',{class:'mono',style:{color:'var(--ink-dim)',fontSize:'0.9rem'}},`[ ${w.p} ] · ${w.pos}`)
+                ]
+          ),
+          h('p',{style:{textAlign:'center',color:'var(--ink-dim)',fontSize:'0.82rem',margin:'0.5rem 0'}},'Tap card to flip'),
+          h('div',{ style:{display:'flex',gap:'0.5rem',justifyContent:'center',marginTop:'0.5rem'}},
+            h('button',{class:'btn',onclick:()=>{i--;flipped=false;draw();},disabled:i===0},'← Prev'),
+            h('button',{class:'btn btn-primary',onclick:()=>{i++;flipped=false;draw();}},'Next →')
+          )
+        )
+      );
+    };
+    draw();
+  }
+
+  showJoin();
+</script>
+</body>
+</html>

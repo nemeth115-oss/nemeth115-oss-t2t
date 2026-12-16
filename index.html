@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tier 2 Toolbox — Home</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+
+<header class="topbar no-print">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-badge">T2T</span>
+      <span>TIER 2 TOOLBOX</span>
+    </a>
+    <nav class="tabs">
+      <a class="nav-btn active" href="index.html"   data-page="home">Overview</a>
+      <a class="nav-btn" href="words.html"   data-page="words">Words <span class="pill-count word-count-pill">—</span></a>
+      <a class="nav-btn" href="play.html"    data-page="play">▶ Play</a>
+      <a class="nav-btn" href="student.html" data-page="student">📱 Student Join</a>
+      <a class="nav-btn" href="guide.html"   data-page="guide">Teacher Guide</a>
+      <a class="nav-btn" href="set.html"     data-page="set">Class Set <span class="pill-count" id="set-count">0</span></a>
+      <a class="nav-btn" href="teacher.html" data-page="teacher">⚙️ Teacher</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>High-Utility Tier 2 Vocabulary<br>for Shop &amp; Classroom</h1>
+    <p id="hero-desc">— cross-disciplinary academic words drawn from Beck, McKeown &amp; Kucan's <em>Bringing Words to Life</em> framework — bridging CTE shop floors with Math, Science, Social Studies, and English.</p>
+    <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+      <a class="btn btn-primary" href="words.html" id="hero-browse-btn">Browse All — Words →</a>
+      <a class="btn" href="play.html">▶ Launch Games</a>
+      <a class="btn" href="student.html">📱 Student Join</a>
+      <button class="btn" onclick="openSuggestModal()">💡 Suggest a Word</button>
+    </div>
+  </section>
+
+  <div class="tier-banner">
+    <div>
+      <strong style="color:var(--accent)">📖 FRAMEWORK: </strong>
+      <span style="color:var(--ink)">Every word is a true Tier 2 word per Beck, McKeown &amp; Kucan (2013) — high-utility, cross-disciplinary, and characteristic of academic language.</span>
+    </div>
+    <a class="btn btn-sm" href="guide.html">Learn More →</a>
+  </div>
+
+  <div class="tier-grid">
+    <div class="tier-card dimmed">
+      <span class="tier-badge muted">Tier 1 · Excluded</span>
+      <h3 style="font-size:1.35rem;margin-bottom:0.35rem;">Everyday Conversational Words</h3>
+      <p style="font-size:0.9rem;color:var(--ink-dim);">Basic words students already know from daily spoken life — not worth explicit instructional time. (e.g., <em>hammer, table, measure, clock</em>)</p>
+    </div>
+    <div class="tier-card card-gold">
+      <span class="tier-badge focus">Tier 2 · Active Focus</span>
+      <h3 style="font-size:1.35rem;margin-bottom:0.35rem;color:#FFF;">Cross-Disciplinary Academic Words</h3>
+      <p style="font-size:0.92rem;color:var(--ink);">High-frequency words used across subjects and on job sites that students encounter in print far more than in conversation. (e.g., <em>analyze, consistent, verify, meticulous</em>)</p>
+    </div>
+    <div class="tier-card dimmed">
+      <span class="tier-badge muted">Tier 3 · Excluded</span>
+      <h3 style="font-size:1.35rem;margin-bottom:0.35rem;">Domain-Specific Technical Terms</h3>
+      <p style="font-size:0.9rem;color:var(--ink-dim);">Trade jargon and subject-specific terms taught within individual courses. (e.g., <em>micrometer, photosynthesis, carburetor, iambic pentameter</em>)</p>
+    </div>
+  </div>
+
+  <!-- Word of the Day -->
+  <section class="card card-accent" id="wotd" style="margin-bottom:1.5rem;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.5rem;">
+      <span class="mono" style="color:var(--accent);font-size:0.85rem;font-weight:600;">⭐ WORD OF THE DAY</span>
+      <div style="display:flex;gap:0.5rem;">
+        <button class="btn btn-sm" id="wotd-speak">🔊</button>
+        <button class="btn btn-sm" id="wotd-present">🖥️ Show on Board</button>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+      <h2 id="wotd-word" style="font-size:2.1rem;color:#FFF;"></h2>
+    </div>
+    <div class="mono" id="wotd-pron" style="color:var(--ink-dim);font-size:0.88rem;margin-bottom:0.65rem;"></div>
+    <p id="wotd-def" style="font-size:1.05rem;margin-bottom:0.75rem;"></p>
+    <div style="display:grid;gap:0.5rem;">
+      <div class="wc-ex"><strong>🔧 On the job: </strong><span id="wotd-t"></span></div>
+      <div class="wc-ex acad"><strong>📚 In class: </strong><span id="wotd-a"></span></div>
+    </div>
+    <div style="margin-top:0.75rem;">
+      <button class="btn btn-sm" id="wotd-add">+ Add to Class Set</button>
+    </div>
+  </section>
+
+  <!-- Stats Row -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem;margin-bottom:1.5rem;">
+    <div class="card" style="text-align:center;">
+      <div class="condensed word-count-pill" style="font-size:2.8rem;color:var(--accent);">—</div>
+      <div style="color:var(--ink-dim);font-size:0.9rem;">Tier 2 Words</div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div class="condensed" style="font-size:2.8rem;color:var(--blue);">9</div>
+      <div style="color:var(--ink-dim);font-size:0.9rem;">Interactive Games</div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div class="condensed" style="font-size:2.8rem;color:var(--good);">4</div>
+      <div style="color:var(--ink-dim);font-size:0.9rem;">Academic Subjects</div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div class="condensed" style="font-size:2.8rem;color:var(--purple);">80%+</div>
+      <div style="color:var(--ink-dim);font-size:0.9rem;">Spanish Cognates</div>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <h2 class="section-title">Quick Actions</h2>
+  <div class="games-grid" style="margin-top:0.75rem;">
+    <a class="card card-hover" href="words.html" style="text-decoration:none;">
+      <div class="game-emoji">📖</div>
+      <h3 style="font-size:1.3rem;color:#FFF;">Browse Word Bank</h3>
+      <p style="color:var(--ink-dim);font-size:0.9rem;">Search, filter by shop or subject, build your class set.</p>
+    </a>
+    <a class="card card-hover" href="play.html" style="text-decoration:none;">
+      <div class="game-emoji">🎮</div>
+      <h3 style="font-size:1.3rem;color:#FFF;">Smartboard Games</h3>
+      <p style="color:var(--ink-dim);font-size:0.9rem;">9 classroom activities including live student quiz mode.</p>
+    </a>
+    <a class="card card-hover" href="student.html" style="text-decoration:none;">
+      <div class="game-emoji">📱</div>
+      <h3 style="font-size:1.3rem;color:#FFF;">Student Join</h3>
+      <p style="color:var(--ink-dim);font-size:0.9rem;">Students enter a room code and answer on their device.</p>
+    </a>
+    <a class="card card-hover" href="set.html" style="text-decoration:none;">
+      <div class="game-emoji">🖨️</div>
+      <h3 style="font-size:1.3rem;color:#FFF;">Class Set &amp; Print</h3>
+      <p style="color:var(--ink-dim);font-size:0.9rem;">Build a word list, then print Frayer Model handouts.</p>
+    </a>
+  </div>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+  // Inject real word count everywhere
+  const wc = WORDS.length;
+  document.getElementById('hero-desc').innerHTML =
+    `<strong style="color:var(--accent);">${wc}</strong> cross-disciplinary academic words drawn from Beck, McKeown &amp; Kucan's <em>Bringing Words to Life</em> framework — bridging CTE shop floors with Math, Science, Social Studies, and English.`;
+  document.getElementById('hero-browse-btn').textContent = `Browse All ${wc} Words →`;
+
+  // Word of the Day
+  const dayIdx = Math.floor(Date.now() / 86400000) % WORDS.length;
+  const wotd = WORDS[dayIdx];
+  document.getElementById('wotd-word').textContent = wotd.w;
+  document.getElementById('wotd-pron').textContent = `[ ${wotd.p} ] · ${wotd.pos}`;
+  document.getElementById('wotd-def').textContent = wotd.d;
+  document.getElementById('wotd-t').textContent = wotd.t;
+  const aParts = wotd.a ? wotd.a.split(':') : [];
+  document.getElementById('wotd-a').textContent = aParts.length > 1 ? aParts.slice(1).join(':').trim() : wotd.a;
+  document.getElementById('wotd-speak').addEventListener('click', () => speak(wotd.w));
+  document.getElementById('wotd-present').addEventListener('click', () => present([wotd], 0));
+
+  const addBtn = document.getElementById('wotd-add');
+  const updateAddBtn = () => {
+    const inSet = ClassSet.has(wotd.w);
+    addBtn.textContent = inSet ? '★ In Class Set' : '+ Add to Class Set';
+    addBtn.className = inSet ? 'btn btn-primary btn-sm' : 'btn btn-sm';
+  };
+  updateAddBtn();
+  addBtn.addEventListener('click', () => { ClassSet.toggle(wotd.w); updateAddBtn(); document.getElementById('set-count').textContent = ClassSet.size; });
+</script>
+</body>
+</html>

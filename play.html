@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tier 2 Toolbox — Play</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+
+<header class="topbar no-print">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-badge">T2T</span>
+      <span>TIER 2 TOOLBOX</span>
+    </a>
+    <nav class="tabs">
+      <a class="nav-btn" href="index.html"   data-page="home">Overview</a>
+      <a class="nav-btn" href="words.html"   data-page="words">Words <span class="pill-count word-count-pill">—</span></a>
+      <a class="nav-btn active" href="play.html" data-page="play">▶ Play</a>
+      <a class="nav-btn" href="student.html" data-page="student">📱 Student Join</a>
+      <a class="nav-btn" href="guide.html"   data-page="guide">Teacher Guide</a>
+      <a class="nav-btn" href="set.html"     data-page="set">Class Set <span class="pill-count" id="set-count">0</span></a>
+      <a class="nav-btn" href="teacher.html" data-page="teacher">⚙️ Teacher</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="toolbar" style="justify-content:space-between;">
+    <div>
+      <h2 class="section-title" style="margin-bottom:0.2rem;">Classroom &amp; Smartboard Games</h2>
+      <p class="section-sub" style="margin-bottom:0;">Choose a word pool, then launch any activity.</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+      <span class="mono" style="font-size:0.85rem;color:var(--ink-dim);">WORD POOL:</span>
+      <select id="scope-select"></select>
+    </div>
+  </div>
+
+  <div id="game-menu"></div>
+  <div id="game-stage"></div>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script src="js/games.js"></script>
+<script>
+  document.getElementById('set-count').textContent = ClassSet.size;
+
+  let currentScope = localStorage.getItem('t2t_game_scope') || 'all';
+  let activeGame = null;
+
+  // Build scope selector
+  const sel = document.getElementById('scope-select');
+  const addOpt = (val, label, group) => {
+    const o = document.createElement('option');
+    o.value = val; o.textContent = label; if (group) o.dataset.group = group;
+    if (val === currentScope) o.selected = true;
+    sel.append(o);
+  };
+
+  // Add optgroups
+  const og1 = document.createElement('optgroup'); og1.label = 'General Sets'; sel.append(og1);
+  const og2 = document.createElement('optgroup'); og2.label = 'Academic Subjects'; sel.append(og2);
+  const og3 = document.createElement('optgroup'); og3.label = 'Trade Categories'; sel.append(og3);
+  const og4 = document.createElement('optgroup'); og4.label = 'Class Periods'; sel.append(og4);
+
+  [[`All Tier 2 Words (${WORDS.length})`, 'all'], [`My Class Set (${ClassSet.size})`, 'set']]
+    .forEach(([l,v]) => { const o = new Option(l,v); if(v===currentScope) o.selected=true; og1.append(o); });
+  ['Math','Science','Social Studies','English'].forEach(c => {
+    const o = new Option(`${c} (${WORDS.filter(w=>w.c.includes(c)).length})`, `acad:${c}`);
+    if(`acad:${c}`===currentScope) o.selected=true; og2.append(o);
+  });
+  getAllShops().filter(s=>s!=='All').forEach(s => {
+    const o = new Option(`${s} (${WORDS.filter(w=>w.s.includes(s)).length})`, `shop:${s}`);
+    if(`shop:${s}`===currentScope) o.selected=true; og3.append(o);
+  });
+  Periods.get().forEach(p => {
+    const o = new Option(`${p} (${Periods.getSetWords(p).length})`, `period:${p}`);
+    if(`period:${p}`===currentScope) o.selected=true; og4.append(o);
+  });
+
+  sel.addEventListener('change', e => {
+    currentScope = e.target.value;
+    localStorage.setItem('t2t_game_scope', currentScope);
+    exitGame();
+  });
+
+  function exitGame() {
+    activeGame = null;
+    document.getElementById('game-stage').innerHTML = '';
+    renderMenu();
+  }
+
+  function launchGame(key) {
+    const game = GAMES.find(g => g.key === key);
+    if (!game) return;
+    const words = getGameWords(currentScope);
+    if (words.length < 4) {
+      alert('Not enough words in this pool (need at least 4). Add more words to your class set or choose a different pool.');
+      return;
+    }
+    activeGame = key;
+    document.getElementById('game-menu').innerHTML = '';
+    const stage = document.getElementById('game-stage');
+    stage.innerHTML = '';
+    const box = h('div', { class:'stage-box' });
+    // Store exit callback
+    box.dataset.exitFn = 'true';
+    box.exitFn = exitGame;
+    Object.defineProperty(box.dataset, 'exitFn', { get: () => box.exitFn });
+    stage.append(box);
+    // Patch so games can call stage.dataset.exitFn?.()
+    game.fn(box, words);
+    // Wire up exit — override dataset accessor trick
+    box.dataset.exitFn = exitGame;
+  }
+
+  function renderMenu() {
+    const words = getGameWords(currentScope);
+    const menu = document.getElementById('game-menu');
+    menu.replaceChildren(
+      h('div', { class:'games-grid' },
+        ...GAMES.map(g =>
+          h('div', { class:'game-card', onclick:() => launchGame(g.key) },
+            h('div', {},
+              h('div', { class:'game-emoji' }, g.emoji),
+              h('h3', { style:{fontSize:'1.35rem',color:'#FFF',marginBottom:'0.4rem'} }, g.title),
+              h('p', { style:{color:'var(--ink-dim)',fontSize:'0.9rem'} }, g.desc),
+              ['live', 'relay', 'impostor'].includes(g.key) ? h('p', { style:{color:'var(--accent)',fontSize:'0.8rem',marginTop:'0.35rem',fontWeight:'600'} }, '📱 Requires student.html open on devices') : null
+            ),
+            h('button', { class:'btn btn-primary', style:{width:'100%'} }, 'Launch →')
+          )
+        )
+      )
+    );
+  }
+
+  // Monkey-patch games exit function access
+  // Games call stage.dataset.exitFn?.() — we store it differently
+  // Override: inject exitFn into stage
+  const origLaunch = launchGame;
+  window.launchGame = function(key) {
+    const game = GAMES.find(g => g.key === key);
+    if (!game) return;
+    const words = getGameWords(currentScope);
+    if (words.length < 4) { alert('Need at least 4 words. Add more to your Class Set or choose another pool.'); return; }
+    activeGame = key;
+    document.getElementById('game-menu').innerHTML = '';
+    const stage = document.getElementById('game-stage');
+    stage.innerHTML = '';
+    const box = h('div', { class:'stage-box' });
+    stage.append(box);
+    // Let game engines call exitFn
+    box.dataset.exitFn = 'fn';
+    game.fn(box, words);
+    // Patch any exit btn
+    box.querySelectorAll && setTimeout(() => {
+      // find all buttons with text 'Exit' or 'All Games'
+    }, 0);
+  };
+
+  // Simple fix: expose a global exitGame and have games call it
+  window.exitCurrentGame = exitGame;
+
+  renderMenu();
+</script>
+</body>
+</html>

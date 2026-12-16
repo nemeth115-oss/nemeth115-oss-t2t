@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tier 2 Toolbox — Class Set &amp; Print</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    @media print {
+      header.topbar, .no-print { display:none!important; }
+      body { background:#FFF; color:#000; }
+      main { padding:0; max-width:100%; }
+      .print-sheet { padding:0; border:none; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar no-print">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-badge">T2T</span>
+      <span>TIER 2 TOOLBOX</span>
+    </a>
+    <nav class="tabs">
+      <a class="nav-btn" href="index.html"   data-page="home">Overview</a>
+      <a class="nav-btn" href="words.html"   data-page="words">Words <span class="pill-count word-count-pill">—</span></a>
+      <a class="nav-btn" href="play.html"    data-page="play">▶ Play</a>
+      <a class="nav-btn" href="student.html" data-page="student">📱 Student Join</a>
+      <a class="nav-btn" href="guide.html"   data-page="guide">Teacher Guide</a>
+      <a class="nav-btn active" href="set.html" data-page="set">Class Set <span class="pill-count" id="set-count">0</span></a>
+      <a class="nav-btn" href="teacher.html" data-page="teacher">⚙️ Teacher</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="toolbar no-print" style="justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+    <div>
+      <h2 class="section-title" style="margin-bottom:0.2rem;">My Class Set</h2>
+      <p class="section-sub" id="set-sub" style="margin-bottom:0;">Build a weekly vocabulary list for Smartboard review, games, or printable Frayer handouts.</p>
+    </div>
+    <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+      <button class="btn btn-primary" id="btn-present" disabled>🖥️ Present Class Set</button>
+      <button class="btn" id="btn-print" disabled>🖨️ Print Handout</button>
+      <button class="btn" id="btn-clear" disabled>🗑️ Clear Set</button>
+    </div>
+  </div>
+
+  <!-- Period Selector -->
+  <div class="no-print" style="margin-bottom:1.25rem;">
+    <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+      <span style="color:var(--ink-dim);font-size:0.88rem;font-weight:600;">LOAD PERIOD SET:</span>
+      <div class="period-tabs" id="period-tabs" style="margin-bottom:0;"></div>
+      <button class="btn btn-sm" id="btn-load-period">Load Period Words</button>
+    </div>
+  </div>
+
+  <div id="empty-state" class="empty-state" style="display:none;">
+    Your Class Set is empty. Go to <a href="words.html">Words</a> and click "+ Add" on any card.
+  </div>
+
+  <div id="set-list" class="no-print" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0.75rem;margin-bottom:1.5rem;"></div>
+
+  <div id="print-area" class="print-sheet" style="display:none;">
+    <div style="display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:0.5rem;margin-bottom:1rem;">
+      <strong style="font-size:1.3rem;font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;">Tier 2 Vocabulary — Study Guide</strong>
+      <span style="font-size:0.9rem;">Name: _______________________&nbsp;&nbsp;Date: __________</span>
+    </div>
+    <div id="frayer-grid" class="print-grid"></div>
+  </div>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+  let selectedPeriod = null;
+
+  function update() {
+    const list = ClassSet.getWords();
+    const count = list.length;
+    document.getElementById('set-count').textContent = count;
+    document.getElementById('set-sub').textContent = `${count} word${count!==1?'s':''} selected for this week's vocabulary focus.`;
+
+    document.getElementById('btn-present').disabled = count === 0;
+    document.getElementById('btn-print').disabled   = count === 0;
+    document.getElementById('btn-clear').disabled   = count === 0;
+    document.getElementById('empty-state').style.display = count === 0 ? '' : 'none';
+
+    renderSetList(list);
+    renderFrayer(list);
+  }
+
+  function renderSetList(list) {
+    const container = document.getElementById('set-list');
+    if (list.length === 0) { container.innerHTML=''; return; }
+    container.replaceChildren(
+      ...list.map(w => {
+        const aParts = w.a ? w.a.split(':') : [];
+        const acadLabel = aParts.length>1 ? aParts[0].trim() : 'In Class';
+        const acadText  = aParts.length>1 ? aParts.slice(1).join(':').trim() : w.a;
+        return h('div', { class:'card', style:{display:'flex',flexDirection:'column',gap:'0.5rem'} },
+          h('div', { style:{display:'flex',justifyContent:'space-between',alignItems:'flex-start'} },
+            h('div', {},
+              h('div', { class:'condensed', style:{fontSize:'1.5rem',color:'#FFF'} }, w.w),
+              h('div', { class:'mono', style:{fontSize:'0.8rem',color:'var(--ink-dim)'} }, `[ ${w.p} ] · ${w.pos}`)
+            ),
+            h('button', { class:'btn btn-sm btn-bad', onclick:() => { ClassSet.remove(w.w); update(); } }, '✕')
+          ),
+          h('p', { style:{fontSize:'0.9rem'} }, w.d),
+          h('div', { class:'wc-tags' },
+            ...w.c.map(c => h('span',{ class:'tag', style:{color:'var(--blue)'} }, c)),
+            ...w.s.map(s => h('span',{ class:'tag', title: w.trades ? `Related trades: ${w.trades.join(', ')}` : '' }, s))
+          ),
+          h('div', { style:{display:'flex',gap:'0.4rem'} },
+            h('button', { class:'btn btn-sm', style:{flex:1}, onclick:()=>speak(w.w) }, '🔊'),
+            h('button', { class:'btn btn-sm', style:{flex:1}, onclick:()=>present([w],0) }, '🖥️')
+          )
+        );
+      })
+    );
+  }
+
+  function renderFrayer(list) {
+    const area = document.getElementById('print-area');
+    const grid = document.getElementById('frayer-grid');
+    if (list.length === 0) { area.style.display='none'; return; }
+    area.style.display = '';
+
+    const aParts = w => w.a ? w.a.split(':') : [];
+    grid.replaceChildren(
+      ...list.map(w => {
+        const aP = aParts(w);
+        const aLabel = aP.length>1 ? aP[0].trim() : 'In Class';
+        const aText  = aP.length>1 ? aP.slice(1).join(':').trim() : w.a;
+        return h('div', { class:'frayer-box' },
+          h('div', { style:{display:'flex',justifyContent:'space-between',alignItems:'baseline',marginBottom:'0.3rem'} },
+            h('strong', { style:{fontSize:'1.25rem',textTransform:'uppercase',fontFamily:"'Barlow Condensed',sans-serif"} }, w.w),
+            h('span', { style:{fontSize:'0.78rem',color:'#444'} }, `${w.pos} · [${w.p}]`)
+          ),
+          h('p', { style:{fontSize:'0.88rem',margin:'0.3rem 0'} }, h('strong',{},'Definition: '), w.d),
+          h('p', { style:{fontSize:'0.82rem',margin:'0.25rem 0'} }, h('strong',{},'On the job: '), w.t),
+          w.a ? h('p', { style:{fontSize:'0.82rem',margin:'0.25rem 0'} }, h('strong',{},`${aLabel}: `), aText) : null,
+          h('p', { style:{fontSize:'0.82rem',margin:'0.4rem 0 0',color:'#555'} }, h('strong',{},'Word family: '), w.f || '—'),
+          h('div', { style:{marginTop:'0.5rem',borderTop:'1px solid #ccc',paddingTop:'0.4rem',fontSize:'0.8rem',color:'#555'} },
+            h('strong',{},'My sentence: '), '_________________________________________'
+          )
+        );
+      })
+    );
+  }
+
+  // Period tabs
+  const periods = Periods.get();
+  const periodTabsEl = document.getElementById('period-tabs');
+  periods.forEach(p => {
+    const btn = h('button', {
+      class: 'period-tab',
+      onclick: () => {
+        selectedPeriod = selectedPeriod === p ? null : p;
+        $$('.period-tab').forEach(b => b.classList.toggle('active', b.textContent === selectedPeriod));
+      }
+    }, p);
+    periodTabsEl.append(btn);
+  });
+
+  document.getElementById('btn-load-period').addEventListener('click', () => {
+    if (!selectedPeriod) { alert('Select a period first.'); return; }
+    const words = Periods.getSetWords(selectedPeriod);
+    if (words.length === 0) { alert(`${selectedPeriod} has no words assigned. Go to Teacher panel to set up periods.`); return; }
+    words.forEach(w => ClassSet.add(w.w));
+    update();
+  });
+
+  document.getElementById('btn-present').addEventListener('click', () => present(ClassSet.getWords(), 0));
+  document.getElementById('btn-print').addEventListener('click', () => window.print());
+  document.getElementById('btn-clear').addEventListener('click', () => { if (confirm('Clear the entire class set?')) { ClassSet.clear(); update(); } });
+
+  update();
+</script>
+</body>
+</html>

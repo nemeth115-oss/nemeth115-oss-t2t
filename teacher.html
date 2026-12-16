@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tier 2 Toolbox — Teacher Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-badge">T2T</span>
+      <span>TIER 2 TOOLBOX</span>
+    </a>
+    <nav class="tabs">
+      <a class="nav-btn" href="index.html">Overview</a>
+      <a class="nav-btn" href="words.html">Words <span class="pill-count word-count-pill">—</span></a>
+      <a class="nav-btn" href="play.html">▶ Play</a>
+      <a class="nav-btn" href="guide.html">Teacher Guide</a>
+      <a class="nav-btn" href="set.html">Class Set <span class="pill-count" id="set-count">0</span></a>
+      <a class="nav-btn active" href="teacher.html">⚙️ Teacher</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- Login Screen -->
+  <div id="login-screen">
+    <div style="max-width:380px;margin:4rem auto;text-align:center;">
+      <div style="font-size:3rem;margin-bottom:1rem;">🔐</div>
+      <h2 class="condensed" style="font-size:2rem;color:#FFF;margin-bottom:0.5rem;">TEACHER LOGIN</h2>
+      <p style="color:var(--ink-dim);margin-bottom:1.5rem;">Enter your PIN to access teacher controls. Default PIN is <span class="mono" style="color:var(--accent);">1234</span></p>
+      <div style="display:grid;gap:0.75rem;">
+        <input type="password" id="pin-input" placeholder="Enter PIN" style="width:100%;text-align:center;font-size:1.5rem;letter-spacing:0.3em;" maxlength="10">
+        <button class="btn btn-primary btn-lg" style="width:100%;" id="login-btn">Log In →</button>
+        <div id="login-error" style="color:var(--bad);font-size:0.9rem;display:none;">Incorrect PIN. Try again.</div>
+      </div>
+      <div style="margin-top:2.25rem;padding-top:1.25rem;border-top:1px solid var(--line);text-align:center;">
+        <p style="color:var(--ink-dim);font-size:0.88rem;margin-bottom:0.65rem;">Have a Tier 2 word to recommend for the website?</p>
+        <button class="btn btn-sm" onclick="openSuggestModal()">💡 Suggest a Word (No PIN Needed) →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teacher Dashboard (hidden until login) -->
+  <div id="dashboard" style="display:none;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">
+      <div>
+        <h2 class="section-title">Teacher Dashboard</h2>
+        <p class="section-sub">Manage periods, word sets, PIN, and view student scores.</p>
+      </div>
+      <button class="btn" id="logout-btn">Log Out</button>
+    </div>
+
+    <!-- Tabs -->
+    <div style="display:flex;gap:0.5rem;margin-bottom:1.25rem;border-bottom:1px solid var(--line);padding-bottom:0.75rem;flex-wrap:wrap;">
+      <button class="btn" id="tab-periods" onclick="showTab('periods')">📅 Periods &amp; Sets</button>
+      <button class="btn" id="tab-scores"  onclick="showTab('scores')">📊 Scores</button>
+      <button class="btn" id="tab-suggest" onclick="showTab('suggest')">💡 Suggest a Word</button>
+      <button class="btn" id="tab-settings" onclick="showTab('settings')">⚙️ Settings</button>
+    </div>
+
+    <!-- Tab: Periods & Sets -->
+    <div id="pane-periods">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
+        <h3 class="condensed" style="font-size:1.4rem;color:#FFF;">Class Periods</h3>
+        <div style="display:flex;gap:0.5rem;">
+          <input type="text" id="new-period-name" placeholder="New period name…" style="width:180px;">
+          <button class="btn btn-primary" onclick="addPeriod()">+ Add Period</button>
+        </div>
+      </div>
+      <div id="periods-list"></div>
+    </div>
+
+    <!-- Tab: Scores -->
+    <div id="pane-scores" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:0.75rem;">
+        <h3 class="condensed" style="font-size:1.4rem;color:#FFF;">Recent Game Scores</h3>
+        <button class="btn btn-bad btn-sm" onclick="if(confirm('Clear all scores?'))Scores.clear();renderScores();">Clear All</button>
+      </div>
+      <div id="scores-list"></div>
+    </div>
+
+    <!-- Tab: Suggest a Word -->
+    <div id="pane-suggest" style="display:none;">
+      <div class="card card-accent" style="max-width:680px;" id="suggest-tab-container"></div>
+    </div>
+
+    <!-- Tab: Settings -->
+    <div id="pane-settings" style="display:none;">
+      <h3 class="condensed" style="font-size:1.4rem;color:#FFF;margin-bottom:1rem;">Settings</h3>
+      <div class="card" style="max-width:420px;display:grid;gap:1rem;">
+        <div>
+          <label style="display:block;color:var(--ink-dim);font-size:0.85rem;margin-bottom:0.3rem;">CHANGE PIN</label>
+          <div style="display:flex;gap:0.5rem;">
+            <input type="password" id="new-pin" placeholder="New PIN…" style="flex:1;">
+            <button class="btn btn-primary" onclick="changePin()">Save PIN</button>
+          </div>
+          <div id="pin-msg" style="font-size:0.85rem;margin-top:0.35rem;display:none;"></div>
+        </div>
+        <hr class="divider" style="margin:0;">
+        <div>
+          <label style="display:block;color:var(--ink-dim);font-size:0.85rem;margin-bottom:0.5rem;">DATA MANAGEMENT</label>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button class="btn btn-bad btn-sm" onclick="if(confirm('Reset ALL data?')){localStorage.clear();sessionStorage.clear();location.reload();}">⚠️ Reset All Data</button>
+            <button class="btn btn-sm" onclick="exportData()">⬇️ Export Data</button>
+          </div>
+        </div>
+        <hr class="divider" style="margin:0;">
+        <div>
+          <label style="display:block;color:var(--ink-dim);font-size:0.85rem;margin-bottom:0.5rem;">ABOUT</label>
+          <p style="color:var(--ink-dim);font-size:0.9rem;">Tier 2 Toolbox — based on Beck, McKeown &amp; Kucan (2013) <em>Bringing Words to Life</em> (2nd ed., ISBN 9781462508167). Built for CTE &amp; academic vocabulary instruction.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+  document.getElementById('set-count').textContent = ClassSet.size;
+
+  // ── Login ─────────────────────────────────
+  const pinInput = document.getElementById('pin-input');
+  document.getElementById('login-btn').addEventListener('click', tryLogin);
+  pinInput.addEventListener('keydown', e => { if(e.key==='Enter') tryLogin(); });
+
+  function tryLogin() {
+    const pin = pinInput.value.trim();
+    if (Auth.login(pin)) {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('dashboard').style.display = '';
+      showTab('periods');
+    } else {
+      document.getElementById('login-error').style.display = '';
+      pinInput.value = '';
+      pinInput.focus();
+    }
+  }
+
+  document.getElementById('logout-btn').addEventListener('click', () => {
+    Auth.logout();
+    document.getElementById('dashboard').style.display = 'none';
+    document.getElementById('login-screen').style.display = '';
+    pinInput.value = '';
+  });
+
+  if (Auth.isLoggedIn) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('dashboard').style.display = '';
+    showTab('periods');
+  }
+
+  // ── Tabs ──────────────────────────────────
+  function showTab(tab) {
+    ['periods','scores','suggest','settings'].forEach(t => {
+      document.getElementById(`pane-${t}`).style.display = t===tab ? '' : 'none';
+      document.getElementById(`tab-${t}`).className = t===tab ? 'btn btn-primary' : 'btn';
+    });
+    if (tab==='periods') renderPeriods();
+    if (tab==='scores') renderScores();
+    if (tab==='suggest') WordSuggest.renderForm(document.getElementById('suggest-tab-container'));
+  }
+
+  // ── Periods ───────────────────────────────
+  let activePeriod = null;
+
+  function renderPeriods() {
+    const periods = Periods.get();
+    const container = document.getElementById('periods-list');
+    container.replaceChildren(
+      h('div', { class:'period-tabs', style:{marginBottom:'1rem'} },
+        ...periods.map(p => h('button', {
+          class: 'period-tab' + (activePeriod===p?' active':''),
+          onclick: () => { activePeriod = p; renderPeriods(); }
+        }, p))
+      )
+    );
+
+    if (!activePeriod && periods.length > 0) activePeriod = periods[0];
+    if (!activePeriod) return;
+
+    const periodWords = Periods.getSetWords(activePeriod);
+    const selectedNames = Periods.getSet(activePeriod);
+
+    // Header
+    container.append(
+      h('div', { style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'0.75rem',flexWrap:'wrap',gap:'0.5rem'} },
+        h('div', {},
+          h('strong', { class:'condensed', style:{fontSize:'1.3rem',color:'#FFF'} }, activePeriod),
+          h('span', { style:{color:'var(--ink-dim)',marginLeft:'0.75rem',fontSize:'0.9rem'} }, `${periodWords.length} words assigned`)
+        ),
+        h('div', { style:{display:'flex',gap:'0.5rem',flexWrap:'wrap'} },
+          h('button', { class:'btn btn-primary btn-sm', onclick:() => { periodWords.forEach(w=>ClassSet.add(w.w)); document.getElementById('set-count').textContent=ClassSet.size; alert(`${activePeriod} words loaded into Class Set!`); } }, '→ Load to Class Set'),
+          h('button', { class:'btn btn-bad btn-sm', onclick:() => { if(confirm(`Clear all words from ${activePeriod}?`)) { Periods.saveSet(activePeriod,new Set()); renderPeriods(); } } }, 'Clear Period'),
+          h('button', { class:'btn btn-bad btn-sm', onclick:() => { if(confirm(`Delete ${activePeriod}?`)) { const arr=Periods.get().filter(p=>p!==activePeriod); Periods.save(arr); activePeriod=arr[0]||null; renderPeriods(); } } }, 'Delete Period')
+        )
+      )
+    );
+
+    // Word selector: show all 110, checkable
+    container.append(
+      h('input', { type:'text', id:'period-search', placeholder:'Filter words…', style:{width:'100%',marginBottom:'0.75rem'}, oninput:renderPeriodWords }),
+      h('div', { id:'period-word-grid', style:{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))',gap:'0.4rem'} })
+    );
+    renderPeriodWords();
+  }
+
+  function renderPeriodWords() {
+    const q = (document.getElementById('period-search')?.value||'').toLowerCase().trim();
+    const sel = Periods.getSet(activePeriod);
+    const grid = document.getElementById('period-word-grid');
+    if (!grid) return;
+    const words = WORDS.filter(w => !q || w.w.includes(q) || w.d.toLowerCase().includes(q));
+    grid.replaceChildren(
+      ...words.map(w => {
+        const checked = sel.has(w.w);
+        return h('label', {
+          style:{display:'flex',alignItems:'center',gap:'0.5rem',padding:'0.4rem 0.6rem',background:checked?'rgba(255,196,0,0.1)':'var(--surface-soft)',border:`1px solid ${checked?'var(--accent)':'var(--line)'}`,borderRadius:'6px',cursor:'pointer',transition:'0.1s'}
+        },
+          h('input', { type:'checkbox', checked:checked?'checked':null,
+            onchange:() => { const s=Periods.getSet(activePeriod); s.has(w.w)?s.delete(w.w):s.add(w.w); Periods.saveSet(activePeriod,s); renderPeriods(); }
+          }),
+          h('span', { style:{fontWeight:'600',fontSize:'0.95rem'} }, w.w),
+          h('span', { style:{color:'var(--ink-dim)',fontSize:'0.78rem'} }, w.pos)
+        );
+      })
+    );
+  }
+
+  function addPeriod() {
+    const name = document.getElementById('new-period-name').value.trim();
+    if (!name) return;
+    const arr = Periods.get();
+    if (arr.includes(name)) { alert('Period already exists.'); return; }
+    arr.push(name);
+    Periods.save(arr);
+    activePeriod = name;
+    document.getElementById('new-period-name').value = '';
+    renderPeriods();
+  }
+
+  // ── Scores ────────────────────────────────
+  function renderScores() {
+    const scores = Scores.get();
+    const container = document.getElementById('scores-list');
+    if (scores.length === 0) {
+      container.innerHTML = '<p class="empty-state">No scores recorded yet. Play some games!</p>';
+      return;
+    }
+    container.replaceChildren(
+      h('div', { style:{display:'grid',gap:'0.5rem'} },
+        ...scores.map(s => h('div', {
+          style:{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'0.65rem 1rem',background:'var(--surface)',border:'1px solid var(--line)',borderRadius:'var(--radius)',flexWrap:'wrap',gap:'0.5rem'}
+        },
+          h('div', {},
+            h('strong', {}, s.game || 'Game'),
+            s.name ? h('span', { style:{color:'var(--ink-dim)',marginLeft:'0.5rem',fontSize:'0.9rem'} }, `· ${s.name}`) : null
+          ),
+          h('div', { style:{display:'flex',gap:'1rem',alignItems:'center'} },
+            h('span', { class:'score-badge' }, `${s.score}${s.total?` / ${s.total}`:''}`),
+            h('span', { class:'mono', style:{color:'var(--ink-dim)',fontSize:'0.78rem'} }, s.ts ? new Date(s.ts).toLocaleString() : '')
+          )
+        ))
+      )
+    );
+  }
+
+  // ── Settings ─────────────────────────────
+  function changePin() {
+    const p = document.getElementById('new-pin').value.trim();
+    const msg = document.getElementById('pin-msg');
+    if (p.length < 4) { msg.textContent='PIN must be at least 4 characters.'; msg.style.color='var(--bad)'; msg.style.display=''; return; }
+    Auth.setPin(p);
+    document.getElementById('new-pin').value='';
+    msg.textContent='✓ PIN updated!'; msg.style.color='var(--good)'; msg.style.display='';
+    setTimeout(()=>msg.style.display='none', 3000);
+  }
+
+  function exportData() {
+    const data = {};
+    for (let i=0; i<localStorage.length; i++) { const k=localStorage.key(i); data[k]=localStorage.getItem(k); }
+    const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `t2t-backup-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+  }
+</script>
+</body>
+</html>

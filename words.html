@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tier 2 Toolbox — Word Bank</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+
+<header class="topbar no-print">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-badge">T2T</span>
+      <span>TIER 2 TOOLBOX</span>
+    </a>
+    <nav class="tabs">
+      <a class="nav-btn" href="index.html"   data-page="home">Overview</a>
+      <a class="nav-btn active" href="words.html" data-page="words">Words <span class="pill-count word-count-pill">—</span></a>
+      <a class="nav-btn" href="play.html"    data-page="play">▶ Play</a>
+      <a class="nav-btn" href="student.html" data-page="student">📱 Student Join</a>
+      <a class="nav-btn" href="guide.html"   data-page="guide">Teacher Guide</a>
+      <a class="nav-btn" href="set.html"     data-page="set">Class Set <span class="pill-count" id="set-count">0</span></a>
+      <a class="nav-btn" href="teacher.html" data-page="teacher">⚙️ Teacher</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="Search words, definitions, examples…" style="flex:1;min-width:200px;">
+    <select id="shop-filter"><option value="All">All Trade Categories (10)</option></select>
+    <select id="acad-filter">
+      <option value="All">All Academic Subjects</option>
+      <option value="Math">Math</option>
+      <option value="Science">Science</option>
+      <option value="Social Studies">Social Studies</option>
+      <option value="English">English</option>
+    </select>
+    <button class="chip" id="cognate-btn">🇪🇸 Spanish Translation</button>
+    <button class="btn" id="sort-btn">Sort: A–Z</button>
+    <button class="btn btn-primary" id="present-btn">🖥️ Present Filtered</button>
+    <button class="btn" onclick="openSuggestModal(state.search)" title="Suggest a new word to add to the website">💡 Suggest a Word</button>
+  </div>
+
+  <div id="words-grid"></div>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script>
+  let state = {
+    search: '',
+    shop: 'All',
+    acad: 'All',
+    cognates: false,
+    sort: 'az',   // az | za | set
+  };
+
+  // Build shop filter options
+  const shopSel = document.getElementById('shop-filter');
+  shopSel.innerHTML = '';
+  getAllShops().forEach(s => {
+    const o = document.createElement('option');
+    o.value = s;
+    o.textContent = s === 'All' ? 'All Trade Categories (10)' : s;
+    shopSel.append(o);
+  });
+
+  document.getElementById('set-count').textContent = ClassSet.size;
+
+  function getFiltered() {
+    const q = state.search.trim().toLowerCase();
+    let results = WORDS.filter(w => {
+      if (state.shop !== 'All' && !w.s.includes(state.shop)) return false;
+      if (state.acad !== 'All' && !w.c.includes(state.acad)) return false;
+      if (q && !(w.w.includes(q) || w.d.toLowerCase().includes(q) || w.t.toLowerCase().includes(q) || (w.a||'').toLowerCase().includes(q))) return false;
+      return true;
+    });
+    if (state.sort === 'az') results.sort((a,b) => a.w.localeCompare(b.w));
+    else if (state.sort === 'za') results.sort((a,b) => b.w.localeCompare(a.w));
+    else if (state.sort === 'set') results.sort((a,b) => (ClassSet.has(b.w)?1:0) - (ClassSet.has(a.w)?1:0));
+    return results;
+  }
+
+  function renderGrid() {
+    const filtered = getFiltered();
+    const grid = document.getElementById('words-grid');
+    document.getElementById('present-btn').textContent = `🖥️ Present Filtered (${filtered.length})`;
+
+    if (filtered.length === 0) {
+      const q = state.search.trim();
+      grid.replaceChildren(
+        h('div', { class:'empty-state', style:{padding:'3rem 1rem'} },
+          h('div', { style:{fontSize:'2.5rem',marginBottom:'0.75rem'} }, '🔍'),
+          h('p', { style:{fontSize:'1.1rem',marginBottom:'0.5rem',color:'#FFF'} }, `No words match your filters${q ? ` for "${q}"` : ''}.`),
+          h('p', { style:{color:'var(--ink-dim)',fontSize:'0.9rem',marginBottom:'1.25rem'} }, 'Know an academic or CTE word that belongs in the Tier 2 Toolbox?'),
+          h('button', { class:'btn btn-primary', onclick: () => openSuggestModal(q) }, `💡 Suggest ${q ? `"${q}"` : 'a Word'} to Add →`)
+        )
+      );
+      return;
+    }
+
+    const container = h('div', { class:'words-grid' },
+      ...filtered.map((w, idx) => {
+        const inSet = ClassSet.has(w.w);
+        const cog = SPANISH_MAP[w.w];
+        const aParts = w.a ? w.a.split(':') : [];
+        const acadLabel = aParts.length > 1 ? aParts[0].trim() : 'In Class';
+        const acadText = aParts.length > 1 ? aParts.slice(1).join(':').trim() : w.a;
+
+        const card = h('article', { class: inSet ? 'word-card in-set' : 'word-card' },
+          h('div', { class:'wc-head' },
+            h('div', {},
+              h('div', { style:{display:'flex',alignItems:'center',gap:'0.5rem'} },
+                h('h3', { class:'wc-title' }, w.w),
+                h('button', { class:'btn btn-sm', onclick:()=>speak(w.w), title:'Pronounce', style:{padding:'0.15rem 0.4rem'} }, '🔊')
+              ),
+              h('div', { class:'wc-meta mono' }, `[ ${w.p} ] · ${w.pos}`),
+              state.cognates && cog ? h('div', { class:'cognate-tag' }, `Español: ${cog}${COGNATE_SET.has(w.w) ? ' (cognate)' : ''}`) : null
+            ),
+            h('button', {
+              class: inSet ? 'btn btn-primary btn-sm' : 'btn btn-sm',
+              onclick: () => { ClassSet.toggle(w.w); renderGrid(); document.getElementById('set-count').textContent = ClassSet.size; }
+            }, inSet ? '★ In Set' : '+ Add')
+          ),
+          h('p', { class:'wc-def' }, w.d),
+          h('div', { class:'wc-ex' }, h('strong',{},'🔧 On the job: '), w.t),
+          w.a ? h('div', { class:'wc-ex acad' }, h('strong',{},`📚 ${acadLabel}: `), acadText) : null,
+          h('div', { class:'wc-tags' },
+            ...w.c.map(c => h('span',{ class:'tag', style:{color:'var(--blue)'} }, c)),
+            ...w.s.map(s => h('span',{ class:'tag', title: w.trades ? `Related trades: ${w.trades.join(', ')}` : '' }, s))
+          ),
+          h('div', { class:'wc-actions' },
+            h('button', { class:'btn', style:{flex:1}, onclick:() => present(filtered, idx) }, '🖥️ Show on Board'),
+            h('button', { class:'btn', style:{flex:1}, onclick:() => window.location.href='set.html' }, '→ Class Set')
+          )
+        );
+        return card;
+      })
+    );
+    grid.replaceChildren(container);
+  }
+
+  // Event listeners
+  document.getElementById('search').addEventListener('input', e => { state.search = e.target.value; renderGrid(); });
+  document.getElementById('shop-filter').addEventListener('change', e => { state.shop = e.target.value; renderGrid(); });
+  document.getElementById('acad-filter').addEventListener('change', e => { state.acad = e.target.value; renderGrid(); });
+  document.getElementById('cognate-btn').addEventListener('click', function() {
+    state.cognates = !state.cognates;
+    this.classList.toggle('active', state.cognates);
+    this.textContent = state.cognates ? '✓ Spanish Translation ON' : '🇪🇸 Spanish Translation';
+    renderGrid();
+  });
+  document.getElementById('sort-btn').addEventListener('click', function() {
+    const opts = ['az','za','set'];
+    state.sort = opts[(opts.indexOf(state.sort)+1) % opts.length];
+    this.textContent = { az:'Sort: A–Z', za:'Sort: Z–A', set:'Sort: Set First' }[state.sort];
+    renderGrid();
+  });
+  document.getElementById('present-btn').addEventListener('click', () => present(getFiltered(), 0));
+
+  renderGrid();
+</script>
+</body>
+</html>
